@@ -259,7 +259,10 @@ void load() {
     s.accent = std::max(0, std::min(ui::themeCount() - 1, ini.geti("accent", s.accent)));
     if (int t = ui::themeByFile(ini.get("theme_file")); t >= 0) s.accent = t;  // custom themes are kept by file name
     // The 2026 holiday edition starts in the Christmas theme once; a theme picked after that is kept.
-    if (!ini.geti("holiday_2026", 0)) s.accent = ui::kChristmasAccent;
+    // GD MENU: starts in its own red theme once (themes\gd_menu.ini); a theme picked after that is kept.
+    if (!ini.geti("gd_theme_once", 0)) {
+        if (int t = ui::themeByFile("gd_menu.ini"); t >= 0) s.accent = t;
+    }
     s.showLogo = ini.geti("show_logo", s.showLogo) != 0;
     // 0.11.1: off by default, for everyone once: it repainted the whole overlay 20 times a second while the menu was open.
     // Kept as snow2, so a settings.ini that saved snow=1 under the old default doesn't turn it back on; switching it on
@@ -326,6 +329,7 @@ void save() {
     ini.seti("accent", s.accent);
     ini.set("theme_file", ui::themeFile(s.accent));
     ini.seti("holiday_2026", 1);
+    ini.seti("gd_theme_once", 1);  // GD MENU: its theme was applied once
     ini.seti("show_logo", s.showLogo);
     ini.seti("snow2", s.snow);
     ini.seti("show_hints", s.showHints);
