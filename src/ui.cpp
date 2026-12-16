@@ -435,6 +435,7 @@ Menu& Menu::noSave() { if (!items.empty()) items.back().remember = false; return
 Menu& Menu::quietRestore() { if (!items.empty()) items.back().quiet = true; return *this; }
 Menu& Menu::keyNames() { if (!items.empty()) items.back().rawOpts = true; return *this; }
 Menu& Menu::saveAs(std::string key) { if (!items.empty()) items.back().key = std::move(key); return *this; }
+Menu& Menu::preview(std::string relPath) { if (!items.empty()) items.back().preview = std::move(relPath); return *this; }
 Menu& Menu::markNew(const char* version) { if (!items.empty()) items.back().newIn = version; return *this; }
 Menu& Menu::rememberUnder(const char* page) { if (!items.empty()) items.back().rememberAs = page; return *this; }
 
@@ -2608,6 +2609,29 @@ void drawMenu() {
     for (size_t i = 0; i < lines.size(); ++i)
         text(lines[i], x + th::PadX + PX(4), y + PY(6) + lineH * (float(i) + 0.5f), descSize, th::TextDim, 0);
     y += descH;
+
+    // GD MENU: the selected row's picture (a car's photo from the Photo Studio) in a panel beside the menu.
+    if (cur && !cur->preview.empty()) {
+        static std::map<std::string, int> s_tex;
+        static std::string s_missKey;
+        static double s_missAt = 0.0;
+        int tex = -1;
+        auto it = s_tex.find(cur->preview);
+        if (it != s_tex.end()) tex = it->second;
+        else if (cur->preview != s_missKey || util::now() - s_missAt > 2.0) {
+            tex = loadTexture(cur->preview);
+            if (tex >= 0) s_tex[cur->preview] = tex;
+            else { s_missKey = cur->preview; s_missAt = util::now(); }
+        }
+        const float pw = w * 1.05f, ph = pw * (9.f / 16.f) * (g_winW / g_winH);
+        const float px = x + w + PX(12), py = menuTop + th::BannerH;
+        const float b = PX(2), bv = PY(2);
+        rect(px - b, py - bv, pw + b * 2.f, ph + bv * 2.f, acc);
+        rect(px, py, pw, ph, th::DescBg);
+        if (tex >= 0) drawImage(tex, px, py, pw, ph, g_alpha);
+        else text(i18n::tr("Sem foto: Estudio de Fotos no Vehicle Spawner"), px + pw * 0.5f, py + ph * 0.5f, th::TextDesc, th::TextDim, 1);
+        hgrad(px, py + ph, pw, PY(3), acc, acc2);
+    }
 
     // 6. Footer
     if (settings.showHints) {

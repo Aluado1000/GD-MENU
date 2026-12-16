@@ -747,6 +747,251 @@ void captureCurrent() {
     });
 }
 
+// ---- GD MENU: Photo Studio ---------------------------------------------------------------------------------------
+// Spawns every vehicle of the list once, in front of the gameplay camera, turned three-quarters to it (front and side
+// both visible, the way a showroom shows a car), takes a picture of the game window cropped to the car, and saves it
+// as GD MENU\carros\<model>.bmp. The spawner shows that picture beside the menu. Models that already have a picture
+// are skipped, so it can be stopped (Backspace) and started again later. Stand still on open, flat ground in daylight.
+bool g_studioRun = false, g_studioStop = false;
+
+std::wstring photoDir() { return util::dataDir() + L"carros\\"; }
+std::string photoRel(const std::string& model) { return "carros\\" + util::lower(model) + ".bmp"; }
+
+HWND g_gameWnd = nullptr;
+BOOL CALLBACK findGameWnd(HWND h, LPARAM best) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid != GetCurrentProcessId() || !IsWindowVisible(h) || GetWindow(h, GW_OWNER)) return TRUE;
+    const LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+    if (ex & (WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) return TRUE;  // overlays
+    RECT r;
+    GetClientRect(h, &r);
+    const LONG area = (r.right - r.left) * (r.bottom - r.top);
+    if (r.right - r.left < 640 || area <= *reinterpret_cast<LONG*>(best)) return TRUE;
+    *reinterpret_cast<LONG*>(best) = area;
+    g_gameWnd = h;
+    return TRUE;
+}
+
+// The game window's client area, the part (fractions l,t,r,b) cropped and scaled to 480x270, saved as a 24-bit BMP.
+bool savePhoto(const std::wstring& path, float l, float t, float r, float b) {
+    g_gameWnd = nullptr;
+    LONG best = 0;
+    EnumWindows(findGameWnd, reinterpret_cast<LPARAM>(&best));
+    if (!g_gameWnd) return false;
+    RECT rc;
+    GetClientRect(g_gameWnd, &rc);
+    POINT tl{0, 0};
+    ClientToScreen(g_gameWnd, &tl);
+    const int sw = rc.right, sh = rc.bottom, dw = 480, dh = 270;
+    const int cx = int(l * sw), cy = int(t * sh), cw = std::max(16, int((r - l) * sw)), ch = std::max(9, int((b - t) * sh));
+    HDC screen = GetDC(nullptr);
+    HDC mem = CreateCompatibleDC(screen);
+    HBITMAP bmp = CreateCompatibleBitmap(screen, dw, dh);
+    HGDIOBJ old = SelectObject(mem, bmp);
+    SetStretchBltMode(mem, HALFTONE);
+    SetBrushOrgEx(mem, 0, 0, nullptr);
+    if (GetForegroundWindow() == g_gameWnd) {
+        StretchBlt(mem, 0, 0, dw, dh, screen, tl.x + cx, tl.y + cy, cw, ch, SRCCOPY);
+    } else {
+        HDC full = CreateCompatibleDC(screen);
+        HBITMAP fb = CreateCompatibleBitmap(screen, sw, sh);
+        HGDIOBJ fo = SelectObject(full, fb);
+        PrintWindow(g_gameWnd, full, PW_CLIENTONLY | 0x2 /* PW_RENDERFULLCONTENT */);
+        StretchBlt(mem, 0, 0, dw, dh, full, cx, cy, cw, ch, SRCCOPY);
+        SelectObject(full, fo);
+        DeleteObject(fb);
+        DeleteDC(full);
+    }
+    SelectObject(mem, old);
+    BITMAPINFOHEADER bi{};
+    bi.biSize = sizeof(bi);
+    bi.biWidth = dw;
+    bi.biHeight = dh;  // bottom-up
+    bi.biPlanes = 1;
+    bi.biBitCount = 24;
+    bi.biCompression = BI_RGB;
+    const int stride = (dw * 3 + 3) & ~3;
+    std::vector<uint8_t> px(size_t(stride) * dh);
+    const bool got = GetDIBits(mem, bmp, 0, dh, px.data(), reinterpret_cast<BITMAPINFO*>(&bi), DIB_RGB_COLORS) == dh;
+    DeleteObject(bmp);
+    DeleteDC(mem);
+    ReleaseDC(nullptr, screen);
+    if (!got) return false;
+    // An all-black picture (the window couldn't be read): not saved, so the model is tried again next time.
+    size_t lit = 0;
+    for (size_t i = 0; i < px.size(); i += 7) lit += px[i] > 12 ? 1 : 0;
+    if (lit < px.size() / 7 / 50) return false;
+    BITMAPFILEHEADER fh{};
+    fh.bfType = 0x4D42;
+    fh.bfOffBits = sizeof(fh) + sizeof(bi);
+    fh.bfSize = fh.bfOffBits + DWORD(px.size());
+    FILE* f = _wfopen(path.c_str(), L"wb");
+    if (!f) return false;
+    fwrite(&fh, sizeof(fh), 1, f);
+    fwrite(&bi, sizeof(bi), 1, f);
+    fwrite(px.data(), 1, px.size(), f);
+    fclose(f);
+    return true;
+}
+
+float winAspect() {
+    g_gameWnd = nullptr;
+    LONG best = 0;
+    EnumWindows(findGameWnd, reinterpret_cast<LPARAM>(&best));
+    RECT rc{};
+    if (g_gameWnd) GetClientRect(g_gameWnd, &rc);
+    return rc.bottom > 0 ? float(rc.right) / float(rc.bottom) : 16.f / 9.f;
+}
+
+bool stopPressed() { return g_studioStop || (GetAsyncKeyState(VK_BACK) & 0x8000) != 0; }
+
+struct Dims { Vector3 mn, mx; };
+Dims modelDims(uint64_t key) {
+    alignas(16) float mn[8] = {}, mx[8] = {};
+    if (key && game::nativeOk(kGetModelDimensions))
+        vh::invoke<void>(kGetModelDimensions, key, reinterpret_cast<Any>(mn), reinterpret_cast<Any>(mx));
+    const float w = mx[0] - mn[0], l = mx[1] - mn[1], h = mx[2] - mn[2];
+    const bool ok = std::isfinite(w) && std::isfinite(l) && std::isfinite(h) && w > 0.2f && w < 120.f && l > 0.3f &&
+                    l < 120.f && h > 0.2f && h < 60.f;
+    if (!ok) return {game::vec(-1.1f, -2.6f, -1.0f), game::vec(1.1f, 2.6f, 0.6f)};
+    return {game::vec(mn[0], mn[1], mn[2]), game::vec(mx[0], mx[1], mx[2])};
+}
+
+void studioJob(bool redo) {
+    Ped me = game::me();
+    if (!me.valid() || game::vehicle().valid()) {
+        util::notify("Estudio de Fotos: saia do veiculo e fique a pe num lugar aberto");
+        return;
+    }
+    CreateDirectoryW(photoDir().c_str(), nullptr);
+    // One picture per model name: the first entry of each in the list.
+    struct Shot { std::string name; uint64_t key; };
+    std::vector<Shot> todo;
+    std::vector<std::string> seen;
+    int have = 0;
+    for (const models::Model& m : models::list(models::VEHICLES)) {
+        if (m.state < 0 || m.key == 0) continue;
+        const std::string n = util::lower(m.name);
+        if (std::find(seen.begin(), seen.end(), n) != seen.end()) continue;
+        seen.push_back(n);
+        if (!redo && util::fileExists(util::dataDir() + util::toWide(photoRel(n)))) { ++have; continue; }
+        todo.push_back({n, m.key});
+    }
+    if (todo.empty()) return util::notify("Estudio de Fotos: todos os %d veiculos ja tem foto", have);
+    util::notify("Estudio de Fotos: %zu veiculos. Pode soltar o mouse. Backspace para parar.", todo.size());
+    WAIT(2500);
+
+    // Our own camera (as Spooner Mode's): the game's idle camera can't take over, and each vehicle gets the same
+    // three-quarter view from a distance that fits its size.
+    const Vector3 gr = CAM::GET_GAMEPLAY_CAM_ROT(2);
+    const bool deg = game::rotUnitsKnown() ? game::rotIsDegrees() : (std::fabs(gr.x) > 3.2f || std::fabs(gr.z) > 6.4f);
+    const float camYaw = deg ? gr.z * 0.0174532925f : gr.z;
+    const float fx = -std::sin(camYaw), fy = std::cos(camYaw);  // where the camera looked: the cars go that way
+    const Vector3 mePos = game::coords(me);
+    util::Ini ini;
+    ini.load(util::dataDir() + L"settings.ini");
+    const uint32_t saved = uint32_t(strtoul(ini.get("freecam_cam_hash", "0").c_str(), nullptr, 0));
+    const int cam = CAM::CREATE_CAMERA(saved ? saved : util::joaat("DEFAULT_SCRIPTED_CAMERA"), FALSE);
+    if (cam < 0) return util::notify("Estudio de Fotos: o jogo nao criou a camera. Use o Spooner (F1) uma vez e tente de novo.");
+    const float fov = 50.f;  // vertical
+    CAM::SET_CAM_FOV(cam, fov);
+    CAM::SET_CAM_ACTIVE(cam, TRUE);
+
+    ENTITY::FREEZE_ENTITY_POSITION(me, TRUE);
+    ENTITY::SET_ENTITY_VISIBLE(me, FALSE);
+    const bool clean = ui::settings.cleanMode;
+    int done = 0, failed = 0;
+    bool rendering = false;
+    const float carHeading = std::atan2(fx, -fy);  // its front toward you: forward = (-sin h, cos h) = -(fx, fy)
+    const float vf = std::tan(fov * 0.5f * 0.0174532925f);
+    for (size_t i = 0; i < todo.size() && !stopPressed(); ++i) {
+        const Shot& s = todo[i];
+        if (!game::loadModel(s.key, 6000)) { ++failed; continue; }
+        const Dims d = modelDims(s.key);
+        const float len = d.mx.y - d.mn.y, wid = d.mx.x - d.mn.x, hgt = d.mx.z - d.mn.z;
+        const float radius = 0.5f * std::sqrt(len * len + wid * wid + hgt * hgt);
+        // In front of you, clear of you whatever its size.
+        const float ahead = radius + 3.f;
+        Vector3 pos = game::vec(mePos.x + fx * ahead, mePos.y + fy * ahead, mePos.z);
+        float gz = 0.f;
+        const float bottom = -d.mn.z;
+        if (game::groundZ(game::vec(pos.x, pos.y, mePos.z + 3.f), &gz) && std::fabs(gz - (mePos.z - 1.f)) < 4.f) pos.z = gz + bottom + 0.05f;
+        else pos.z = mePos.z - 1.0f + bottom + 0.05f;
+        Vehicle v;
+        if (!game::createVehicle(s.key, pos, carHeading, &v) || !game::exists(v)) { game::releaseModel(s.key); ++failed; continue; }
+        VEHICLE::SET_VEHICLE_ON_GROUND_PROPERLY(v, FALSE, 0, FALSE);
+        WAIT(250);
+        ENTITY::FREEZE_ENTITY_POSITION(v, TRUE);
+        // The camera: front-left of the vehicle, 40 degrees off its nose, a little above, far enough for all of it.
+        const Vector3 c = game::coords(v);
+        const float h = game::heading(v), ch = std::cos(h), sh = std::sin(h);
+        const Vector3 mid = game::vec(c.x + (d.mn.x + d.mx.x) * 0.5f * ch - (d.mn.y + d.mx.y) * 0.5f * sh,
+                                      c.y + (d.mn.x + d.mx.x) * 0.5f * sh + (d.mn.y + d.mx.y) * 0.5f * ch,
+                                      c.z + (d.mn.z + d.mx.z) * 0.5f);
+        const float a = h + 40.f * 0.0174532925f, el = 14.f * 0.0174532925f;
+        const float dist = std::max(4.f, radius / vf * 1.08f);
+        const float ox = -std::sin(a), oy = std::cos(a);  // the nose's direction, turned 40 degrees
+        const Vector3 cp = game::vec(mid.x + ox * dist * std::cos(el), mid.y + oy * dist * std::cos(el), mid.z + dist * std::sin(el));
+        const float yaw = std::atan2(-(mid.x - cp.x), mid.y - cp.y);
+        const float pitch = -el;
+        CAM::SET_CAM_COORD(cam, cp, FALSE);
+        CAM::SET_CAM_ROT(cam, deg ? game::vec(pitch * 57.2957795f, 0.f, yaw * 57.2957795f) : game::vec(pitch, 0.f, yaw), 2, FALSE);
+        STREAMING::SET_FOCUS_POS_AND_VEL(mid, game::vec(0.f, 0.f, 0.f));
+        if (!rendering) { CAM::RENDER_SCRIPT_CAMS(TRUE, FALSE, 0, TRUE, FALSE, 0); rendering = true; }
+        WAIT(1300);  // textures and the body's detail stream in
+        // Where it is on screen: its box's corners, projected.
+        float l = 1.f, t = 1.f, r = 0.f, b = 0.f;
+        int on = 0;
+        for (int k = 0; k < 8; ++k) {
+            const float lx = (k & 1) ? d.mx.x : d.mn.x, ly = (k & 2) ? d.mx.y : d.mn.y, lz = (k & 4) ? d.mx.z : d.mn.z;
+            const Vector3 w = game::vec(c.x + lx * ch - ly * sh, c.y + lx * sh + ly * ch, c.z + lz);
+            float sx = 0.f, sy = 0.f;
+            if (!game::worldToScreen(w, &sx, &sy)) continue;
+            ++on;
+            l = std::min(l, sx); r = std::max(r, sx); t = std::min(t, sy); b = std::max(b, sy);
+        }
+        if (on < 6 || r - l < 0.05f) { l = 0.15f; r = 0.85f; t = 0.15f; b = 0.85f; }
+        float mx = (l + r) * 0.5f, my = (t + b) * 0.5f, hw = (r - l) * 0.5f * 1.15f, hh = (b - t) * 0.5f * 1.2f;
+        const float aspect = 16.f / 9.f, win = winAspect();
+        if (hw * win / hh < aspect) hw = hh * aspect / win; else hh = hw * win / aspect;
+        if (hw > 0.5f) { hh *= 0.5f / hw; hw = 0.5f; }
+        if (hh > 0.5f) { hw *= 0.5f / hh; hh = 0.5f; }
+        mx = std::clamp(mx, hw, 1.f - hw);
+        my = std::clamp(my, hh, 1.f - hh);
+        ui::settings.cleanMode = true;  // nothing of the menu or its messages in the picture
+        WAIT(120);
+        const bool ok = savePhoto(photoDir() + util::toWide(s.name) + L".bmp", mx - hw, my - hh, mx + hw, my + hh);
+        ui::settings.cleanMode = clean;
+        ok ? ++done : ++failed;
+        Vehicle del = v;
+        game::deleteEntity(del);
+        game::releaseModel(s.key);
+        WAIT(150);
+        if ((i + 1) % 20 == 0) util::notify("Estudio de Fotos: %zu de %zu", i + 1, todo.size());
+    }
+    ui::settings.cleanMode = clean;
+    CAM::SET_CAM_ACTIVE(cam, FALSE);
+    CAM::DESTROY_CAM(cam, FALSE);
+    CAM::RENDER_SCRIPT_CAMS(FALSE, FALSE, 0, TRUE, FALSE, 0);
+    STREAMING::CLEAR_FOCUS();
+    ENTITY::SET_ENTITY_VISIBLE(me, TRUE);
+    ENTITY::FREEZE_ENTITY_POSITION(me, FALSE);
+    util::notify(stopPressed() ? "Estudio de Fotos parado: %d fotos novas (%d falharam). Rode de novo para continuar."
+                               : "Estudio de Fotos pronto: %d fotos novas (%d falharam)", done, failed);
+    g_studioStop = false;
+}
+
+void startStudio(bool redo) {
+    if (g_studioRun) return util::notify("O Estudio de Fotos ja esta rodando (Backspace para parar)");
+    ui::close();
+    g_studioStop = false;
+    g_studioRun = jobs::post("Estudio de Fotos", [redo] {
+        studioJob(redo);
+        g_studioRun = false;
+    });
+}
+
 void addModelItems(ui::Menu& menu, const std::vector<int>& idx, const std::string& filter) {
     auto& all = models::list(models::VEHICLES);
     std::string f = util::lower(filter);
@@ -772,7 +1017,8 @@ void addModelItems(ui::Menu& menu, const std::vector<int>& idx, const std::strin
             .right([key] {
                 g_versionsKey = key;
                 ui::push(g_versionsMenu);
-            }, "Versions");
+            }, "Versions")
+            .preview(photoRel(m.name));
         if (m.state < 0) menu.na();
     }
 }
@@ -966,6 +1212,16 @@ int buildSpawner() {
                     "model and its version (a police car's police preset: lightbar, sirens, livery) are saved under Captured "
                     "(vehicles_captured.txt) with a name you give it, so you can "
                     "spawn it the same way any time."), [] { captureCurrent(); });
+        m.action("Estudio de Fotos", "Tira uma foto de cada veiculo que ainda nao tem foto, para aparecer ao lado do menu. Fique "
+                 "a pe, parado, num lugar aberto e grande (os avioes precisam de espaco), de dia. A camera e do menu: pode "
+                 "soltar o mouse. Backspace para, e da para continuar depois.", [] { startStudio(false); })
+            .val([] {
+                if (g_studioRun) return std::string("rodando");
+                return std::string();
+            });
+        m.action("Estudio de Fotos: Refazer Todas", "Tira de novo a foto de todos os veiculos, por cima das que ja existem "
+                 "(para corrigir fotos que sairam erradas). Mesmos cuidados: a pe, parado, lugar aberto e grande, de dia.",
+                 [] { startStudio(true); });
         auto& cats = models::categories(models::VEHICLES);
         for (size_t c = 0; c < cats.size(); ++c) {
             int n = visibleCount(cats[c]);

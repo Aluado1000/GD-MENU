@@ -241,6 +241,7 @@ struct Item {
     bool rawOpts = false;                // a List's options are shown as written, not translated (keyNames(): key names)
     const char* newIn = nullptr;         // NEW tag (markNew()): shown while Kerosene is this version, until you've seen it
     const char* rememberAs = nullptr;    // Remember Options keeps it under this page's name (rememberUnder(): a row moved off it)
+    std::string preview;                 // GD MENU: a picture shown beside the menu while this row is selected (data-relative path)
     bool adjustable() const { return type == Type::Toggle || type == Type::Int || type == Type::Float || type == Type::List; }
 };
 
@@ -278,6 +279,7 @@ struct Menu {
     Menu& saveAs(std::string key);               // the last item's name in settings.ini, when its label is built or translated
     Menu& markNew(const char* version);          // the last item is new in `version` ("0.11.0"): a NEW tag until it's seen
     Menu& rememberUnder(const char* page);       // the last item is remembered under that page's name (it moved off it)
+    Menu& preview(std::string relPath);          // GD MENU: picture beside the menu while the last item is selected
 };
 
 int create(const char* title, const char* image = nullptr);
