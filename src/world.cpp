@@ -107,7 +107,7 @@ std::string census(const std::vector<Entity>& all) {
     for (int t = 0; t < 16; ++t)
         if (types[t]) s += util::fmt(" %d:%d", t, types[t]);
     if (other) s += util::fmt(" other:%d", other);
-    return s + util::fmt(", mission-entity flag %d, Kerosene's %d", mission, ours);
+    return s + util::fmt(", mission-entity flag %d, GD MENU's %d", mission, ours);
 }
 
 // ---- Clear Area ----
@@ -297,7 +297,7 @@ int buildWorld(int timeM) {
     ui::get(popM).rememberAs = "world";
     ui::get(clearM)
         .action("Clear Area",
-                "Removes the peds and vehicles around you, also the ones you spawned with Kerosene. Keeps you, your "
+                "Removes the peds and vehicles around you, also the ones you spawned with GD MENU. Keeps you, your "
                 "bodyguards, anyone riding with you and your current and last vehicle. The notification says how many "
                 "went. New ones keep arriving: set the densities to None to keep it empty.",
                 [] { clearNow(); })
@@ -316,12 +316,12 @@ int buildWorld(int timeM) {
         .list("Traffic Density", &g_traffic, names(kDensityNames),
               "How many new cars the game creates (moving and parked), held every frame. Cars already there stay: use "
               "Clear Area. None goes further: no trains or boats, and every second the traffic within 100 m is removed "
-              "(never your cars or anything Kerosene spawned). Above Normal the game may cap it.")
+              "(never your cars or anything GD MENU spawned). Above Normal the game may cap it.")
         .exp()
         .list("Pedestrian Density", &g_peds, names(kDensityNames),
               "How many new people the game creates (walking, ambient and scenario), held every frame. People already "
               "there stay: use Clear Area. None goes further: every second the people within 100 m are removed (never "
-              "people in cars, your bodyguards, story characters or anyone Kerosene spawned). Above Normal the game may cap it.")
+              "people in cars, your bodyguards, story characters or anyone GD MENU spawned). Above Normal the game may cap it.")
         .exp()
         .toggle("Peds Flee From You", &g_flee, "Every ambient ped runs from you (held every frame).")
         .exp()

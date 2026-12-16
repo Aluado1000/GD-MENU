@@ -387,7 +387,7 @@ void buildSavedNpcs() {
                 .right([i] { spawnSavedNpc(i); }, "Spawn")
                 .val([i] { return util::fmt("Slot %d", i); });
         }
-        m.info("Slots Used", "Saved NPCs are kept between game sessions (Kerosene\\saved_npcs.ini).",
+        m.info("Slots Used", "Saved NPCs are kept between game sessions (GD MENU\\saved_npcs.ini).",
                [used] { return util::fmt("%d / %d", used, wardrobe::savedNpcSlots()); });
         if (wardrobe::savedNpcSlots() < 200)
             m.action("Add More Slots", util::fmt("10 more Saved NPC slots (%d now, up to 200).", wardrobe::savedNpcSlots()),
@@ -454,7 +454,7 @@ void readSavedLooks() {
 bool writeSavedLooks(const std::vector<SavedLook>& looks) {
     util::Ini ini;
     for (const SavedLook& l : looks) ini.set(util::fmt("%016llX.%d", (unsigned long long)l.model, l.index), "1");
-    return ini.save(savedLooksPath(), "# Kerosene saved character looks (Model Changer > Saved Character Looks): <model key>.<look> = 1\n");
+    return ini.save(savedLooksPath(), "# GD MENU saved character looks (Model Changer > Saved Character Looks): <model key>.<look> = 1\n");
 }
 
 void spawnInLook(const SavedLook l) {
@@ -477,7 +477,7 @@ void buildSavedLooks() {
                 .right([l] { spawnInLook(l); }, "Spawn")
                 .exp();
         }
-        m.info("Saved", "Starred looks are kept between game sessions (Kerosene\\saved_character_looks.ini).",
+        m.info("Saved", "Starred looks are kept between game sessions (GD MENU\\saved_character_looks.ini).",
                [] { return util::fmt("%zu / %d", g_savedLooks.size(), kMaxSavedLooks); });
     };
     ui::get(g_lookPage).rebuild = [](ui::Menu& m) {
@@ -661,7 +661,7 @@ int buildMenu() {
             .val([] { return wearlook::model() ? util::fmt("%d", wearlook::look()) : std::string("-"); });
         m.action("Previous Outfit", "The character's previous look.", [] { wearlook::nextLook(-1); });
         m.toggle("Match Body", wearlook::match(), "On by default: a woman's look is worn by Lucia and a man's by Jason. If you're "
-                 "the other one, Kerosene switches you first, the way the game's own character swap does (on foot, in free roam, "
+                 "the other one, GD MENU switches you first, the way the game's own character swap does (on foot, in free roam, "
                  "when the story lets you switch), so the look sits on the body it was made for and nothing stretches. Off: "
                  "whoever you are wears it, and a look made for the other body looks stretched.", [] { wearlook::saveSettings(); })
             .noSave();
@@ -709,7 +709,7 @@ int buildMenu() {
                 "you took over (where you stand now, beside the NPC), and out of a character's look (Wear Their Look) with "
                 "nothing of it left on you. After a restart or a reloaded save too.", [] { restoreOriginal(); })  // also takes a worn look off (wearlook::takeOff, 0.11.0)
         .link("Restore Character (Failsafe)", failsafe::buildMenu(), "When nothing else brings Jason or Lucia back (invisible, no head "
-              "or body, a look the game keeps putting back): their restore point, kept by Kerosene when the session started and before "
+              "or body, a look the game keeps putting back): their restore point, kept by GD MENU when the session started and before "
               "your first change, put back whole. Restore Both Characters puts both back as they were.")
         .markNew("0.12.0")
         .link("Choose a Model", changer, "Become any ped the game accepts: story characters, police, gangs, animals and more, by "

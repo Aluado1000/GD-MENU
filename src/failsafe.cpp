@@ -172,7 +172,7 @@ Snap decode(const std::string& v) {
     return s;
 }
 std::string text() {
-    std::string out = "# Kerosene: restore points for Jason and Lucia (Player > Model Changer > Restore Character (Failsafe)).\n"
+    std::string out = "# GD MENU: restore points for Jason and Lucia (Player > Model Changer > Restore Character (Failsafe)).\n"
                       "# latest: the last whole look kept; golden: the first good one, kept until Save Current As Restore Point.\n";
     for (int w : {1, 0}) {
         const std::string k = w ? "jason" : "lucia";
@@ -579,8 +579,8 @@ int buildMenu() {
         m.action("Save Current As Restore Point", "Keep what the character you play wears now as their restore point and as their "
                  "first good point. Only a whole look is kept: with a head and a body, and not in a character's look.",
                  [] { saveCurrent(); });
-        m.info("Good to Know", "Kerosene keeps a restore point for Jason and Lucia by itself: when a session starts and right "
-               "before the first change you make, only when their head and body are there (Kerosene\\restore_point.ini). After a "
+        m.info("Good to Know", "GD MENU keeps a restore point for Jason and Lucia by itself: when a session starts and right "
+               "before the first change you make, only when their head and body are there (GD MENU\\restore_point.ini). After a "
                "restore, save the game: the game keeps the look in your save, and a damaged one comes back with every load until "
                "you do.", [] { return std::string(); });
     };

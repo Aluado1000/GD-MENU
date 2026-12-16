@@ -147,7 +147,7 @@ void saveRecent() {
         const Result& r = g_recent[i];
         ini.set(util::fmt("recent.%zu", i), util::fmt("%d|%s|%s", r.kind, hexOf(r.value, modelKind(r.kind)).c_str(), r.label.c_str()));
     }
-    ini.saveSoon(recentPath(), "# Kerosene: Spawner > Spawn by Hash, the last ones used (type|hash|name)\n");
+    ini.saveSoon(recentPath(), "# GD MENU: Spawner > Spawn by Hash, the last ones used (type|hash|name)\n");
 }
 void remember(const Found& f) {
     loadRecent();
@@ -243,7 +243,7 @@ bool resolveItem(uint32_t h, int want, Found& f) {
         f.known = k != 0;
         f.label = k ? wardrobe::itemLabel(h) : hexOf(h, false);
         f.detail = wardrobe::itemGroup(h);
-        if (!k) f.why = "Not in Kerosene's lists: the game decides when you put it on (a piece made for the other body won't go on).";
+        if (!k) f.why = "Not in GD MENU's lists: the game decides when you put it on (a piece made for the other body won't go on).";
         return true;
     };
     auto part = [&]() {
@@ -281,8 +281,8 @@ bool resolveItem(uint32_t h, int want, Found& f) {
             return true;
         default:  // Auto: what Kerosene names first, then what the game says
             if (clothing(false) || weapon() || part()) return true;
-            f.why = "Kerosene doesn't know this hash and the game says it's no weapon or vehicle part. Pick a Type to try it "
-                    "anyway (Clothing & Accessory: pieces outside Kerosene's lists still go on).";
+            f.why = "GD MENU doesn't know this hash and the game says it's no weapon or vehicle part. Pick a Type to try it "
+                    "anyway (Clothing & Accessory: pieces outside GD MENU's lists still go on).";
             return false;
     }
 }
@@ -560,7 +560,7 @@ void buildPage(ui::Menu& m) {
              "aviator). Ctrl+V pastes.", enterText)
         .val([] { return g_text.empty() ? i18n::tr("(type or paste)") : g_text; });
     const std::vector<std::string> kinds(std::begin(kKindNames), std::end(kKindNames));  // the menu translates list options
-    m.list("Type", &g_kind, kinds, "Auto asks the game what it is. Pick one to say what you mean (a clothing piece Kerosene "
+    m.list("Type", &g_kind, kinds, "Auto asks the game what it is. Pick one to say what you mean (a clothing piece GD MENU "
            "doesn't list, a vehicle preset).", [] { resolve(); ui::refresh(); }).noSave();
     m.info("Found", foundDesc(), foundText);
     actions(m);

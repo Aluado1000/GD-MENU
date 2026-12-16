@@ -220,9 +220,9 @@ std::wstring moduleDir() {
 std::wstring dataDir() {
     static std::wstring dir;
     if (dir.empty()) {
-        dir = moduleDir() + L"Kerosene\\";
+        dir = moduleDir() + L"GD MENU\\";
         // Before the Kerosene rename the folder was ViceVI: move it so settings, bookmarks and outfits carry over.
-        const std::wstring old = moduleDir() + L"ViceVI";
+        const std::wstring old = moduleDir() + L"Kerosene";  // GD MENU: the folder of the menu it was before
         if (GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES && GetFileAttributesW(old.c_str()) != INVALID_FILE_ATTRIBUTES)
             MoveFileW(old.c_str(), dir.substr(0, dir.size() - 1).c_str());
         CreateDirectoryW(dir.c_str(), nullptr);
@@ -433,7 +433,7 @@ bool Ini::load(const std::wstring& path) {
         std::string key = trim(l.substr(0, eq));
         // Up to 0.10.1 Visuals saved settings.ini with "Kerosene settings" as its header, with no # and no line break, so
         // it stuck to the first key ("Kerosene settingsvis_ped"), once more with every save: the key is read back as it was.
-        static const std::string kStuck = "Kerosene settings";
+        static const std::string kStuck = "GD MENU settings";
         while (key.size() > kStuck.size() && key.compare(0, kStuck.size(), kStuck) == 0) key.erase(0, kStuck.size());
         set(key, trim(l.substr(eq + 1)));
     }
@@ -555,7 +555,7 @@ bool util::padState(Pad* out) {
     }
     if (hid.buttons && !saidHid) {
         saidHid = true;
-        log("pads: menu buttons come from Kerosene's own HID reader (%s pad)", hidFamily == 2 ? "Switch Pro" : "PlayStation");
+        log("pads: menu buttons come from GD MENU's own HID reader (%s pad)", hidFamily == 2 ? "Switch Pro" : "PlayStation");
     }
     if (any) pads::padSeen();
     return any;

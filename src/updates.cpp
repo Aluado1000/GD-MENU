@@ -135,7 +135,7 @@ struct Answer { int status = 0; std::string body, location; };
 
 // One HTTPS GET. Redirects aren't followed (the third source reads where it would go). False: no answer at all.
 bool get(const wchar_t* host, const wchar_t* path, Answer* out) {
-    static const std::wstring agent = util::toWide("Kerosene/" KEROSENE_VERSION_STRING " (update check; https://kerosene.gg)");
+    static const std::wstring agent = util::toWide("GD MENU/" KEROSENE_VERSION_STRING " (update check; https://kerosene.gg)");
     HINTERNET s = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!s) s = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);  // before Windows 8.1
     if (!s) return false;
@@ -176,9 +176,9 @@ HMODULE g_self = nullptr;
 DWORD WINAPI worker(void*) {
     struct Source { const wchar_t* host; const wchar_t* path; const char* name; bool redirect; };
     static const Source kSources[] = {
-        {L"git.kerosene.gg", L"/api/v1/repos/ACDevKit/Kerosene/releases/latest", "git.kerosene.gg", false},
-        {L"api.github.com", L"/repos/ACDevkit/Kerosene/releases/latest", "GitHub", false},
-        {L"github.com", L"/ACDevkit/Kerosene/releases/latest", "GitHub (release page)", true},
+        {L"git.kerosene.gg", L"/api/v1/repos/ACDevKit/GD MENU/releases/latest", "git.kerosene.gg", false},
+        {L"api.github.com", L"/repos/ACDevkit/GD MENU/releases/latest", "GitHub", false},
+        {L"github.com", L"/ACDevkit/GD MENU/releases/latest", "GitHub (release page)", true},
     };
     for (const Source& src : kSources) {
         Answer a;
@@ -209,7 +209,7 @@ bool launch() {
 #else
 // The simulator: KEROSENE_SIM_LATEST is the tag the servers "answer" (unset or empty: nobody answers).
 bool launch() {
-    const char* t = getenv("KEROSENE_SIM_LATEST");
+    const char* t = getenv("GD MENU_SIM_LATEST");
     if (t && *t) {
         Version v;
         if (parse(t, &v)) {
@@ -236,7 +236,7 @@ void finish() {
     if (g_state == State::Outdated && !g_told) {
         g_told = true;
         // Under Wine the Kerosene folder has update.sh for Linux beside update.bat (0.12.1).
-        util::notify(wine::scripts(i18n::tr("Kerosene %s is out (you have v%s): kerosene.gg/download, or update.bat in the Kerosene folder")).c_str(),
+        util::notify(wine::scripts(i18n::tr("GD MENU %s is out (you have v%s): kerosene.gg/download, or update.bat in the GD MENU folder")).c_str(),
                      latestText().c_str(), KEROSENE_VERSION_STRING);
     }
 }

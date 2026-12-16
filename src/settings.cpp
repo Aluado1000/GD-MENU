@@ -88,7 +88,7 @@ static void rebindReload(int vk) {
     const ui::Hotkey h = ui::Hotkey::ReloadPlugins;
     const int now = ui::vhKey(1);
     if (!ui::vhKeysChangeable()) {
-        util::notify("This ViceHook.dll keeps Insert for Reload Plugins: install Kerosene 0.11.0's ViceHook.dll (update.bat)");
+        util::notify("This ViceHook.dll keeps Insert for Reload Plugins: install GD MENU 0.11.0's ViceHook.dll (update.bat)");
         return ui::refresh();
     }
     if (vk == ui::kCaptureClear) vk = 0;  // Esc: no key
@@ -282,7 +282,7 @@ void load() {
         }
         s.keys[i] = (v.empty() || v == "auto") ? 0 : ui::keyFromName(v);
         if (!s.keys[i] && !v.empty() && v != "auto")
-            util::log("settings: %s = %s is not a key Kerosene can use; using %s", ui::hotkeyIniKey(h), v.c_str(),
+            util::log("settings: %s = %s is not a key GD MENU can use; using %s", ui::hotkeyIniKey(h), v.c_str(),
                       ui::keyName(ui::autoHotkey(h)).c_str());
     }
     for (int i = 0; i < int(ui::Hotkey::Count); ++i) {  // pad combos (0.11.0): two buttons, RB+Left; none / auto: 0
@@ -291,7 +291,7 @@ void load() {
         s.pads[i] = (v.empty() || v == "none" || v == "auto") ? 0 : ui::padComboFromName(v);
         if (s.pads[i] && ui::reservedPad(s.pads[i], nullptr)) s.pads[i] = 0;
         if (!s.pads[i] && !v.empty() && v != "none" && v != "auto")
-            util::log("settings: %s = %s is not two pad buttons Kerosene knows; none", padIniKey(h).c_str(), v.c_str());
+            util::log("settings: %s = %s is not two pad buttons GD MENU knows; none", padIniKey(h).c_str(), v.c_str());
     }
     for (int i = 0; i < int(ui::Hotkey::Count); ++i)  // two hotkeys on one combo (an edited file): the later one gives way
         for (int j = 0; j < i; ++j)
@@ -342,7 +342,7 @@ void save() {
         ini.set(padIniKey(ui::Hotkey(i)).c_str(), s.pads[i] ? ui::padComboName(s.pads[i], true) : std::string(i ? "none" : "auto"));
     }
     addons::writeSettings(ini);
-    ini.saveSoon(path(), "# Kerosene settings (written by the menu; safe to edit while the game is closed)\n"
+    ini.saveSoon(path(), "# GD MENU settings (written by the menu; safe to edit while the game is closed)\n"
                          "# Hotkeys (menu_key, clean_key, ghost_key, noclip_key, first_person_key, waypoint_key, undo_teleport_key,\n"
                          "# auto_drive_key, vehicle_jump_key, restore_character_key): F1-F12, B-Z (not W/A/S/D), 0-9, Home, End,\n"
                          "# Page Up, Page Down, Delete, Insert (once ViceHook's plugin reload has another key), Num 9, Num *, Num /,\n"
@@ -354,7 +354,7 @@ void save() {
                          "# Pad combos (menu_pad, clean_pad, ...: two buttons held together): two of A B X Y LB RB LT RT LS RS\n"
                          "# View Menu Up Down Left Right, as RB+Left; none (menu_pad: auto, RB+Left). Not RB+Right (ViceMenu's).\n"
                          "# Reload Plugins: its key is ViceHook's own (ViceHook.ini beside ViceHook.dll: [keys] reload_key=Insert, or\n"
-                         "# none); reload_plugins_pad is Kerosene's.\n"
+                         "# none); reload_plugins_pad is GD MENU's.\n"
                          "# Key Bindings: keybind.N=<[Ctrl+][Alt+][Shift+]key, or none>|<pad combo, or none>|<when: 0 always, 1 on\n"
                          "# foot, 2 in a vehicle>|<keep from game: 0/1>|<page>|<row> (the page and row by their English names).\n");
 }
@@ -384,13 +384,13 @@ int buildMenu() {
         .real("Menu Width", &s.width, 0.20f, 0.34f, 0.005f, "%.3f", "Width as a fraction of the screen.", persist)
         .list("Accent Color", &s.accent, accents, "Neon accent for the selection bar, sliders and gradients. "
               "Christmas (Limited) adds a holiday banner (falling snow, string lights, holly and icicles) and a "
-              "candy-cane title bar. Custom themes: drop a .ini file in Kerosene\\themes and it's "
+              "candy-cane title bar. Custom themes: drop a .ini file in GD MENU\\themes and it's "
               "listed here (see themes\\README.txt). A theme file you're editing is re-read as soon as you save it.", persist)
-        .action("Reload Themes", "Re-scan Kerosene\\themes for theme files (also done every time the menu opens).", [] {
+        .action("Reload Themes", "Re-scan GD MENU\\themes for theme files (also done every time the menu opens).", [] {
             int n = ui::reloadThemes();
             util::notify("%d custom theme%s found", n, i18n::plural(n));
         })
-        .toggle("Show Logo Banner", &s.showLogo, "The Kerosene banner (Kerosene\\banner.png) in the header, or the drawn wordmark.", persist)
+        .toggle("Show Logo Banner", &s.showLogo, "The GD MENU banner (GD MENU\\banner.png) in the header, or the drawn wordmark.", persist)
         .toggle("Snow", &s.snow, "The banner's snow, twinkling lights and stars on the Christmas "
                                  "theme (falling snow on custom themes with snow=1). Off: nothing moves (the lights "
                                  "stay lit), so the menu is completely still while you aren't moving through it.", persist)
@@ -410,7 +410,7 @@ int buildMenu() {
             util::notify("Menu UI reset");
         });
     ui::get(advancedM)
-        .toggle("Check for Updates", &updates::enabled(), "A few seconds after the game starts, Kerosene asks git.kerosene.gg "
+        .toggle("Check for Updates", &updates::enabled(), "A few seconds after the game starts, GD MENU asks git.kerosene.gg "
                 "(or GitHub) for the latest release: up to date, the version in the banner turns green; an update is out, it "
                 "turns red and a notification says which. Only the release's version number is read; nothing is downloaded "
                 "or sent.", [] {
@@ -427,14 +427,14 @@ int buildMenu() {
         .val([] { return updates::status(); })
         .link("Addon Settings", addons::settingsMenu(), "Switch addons on and off, rescan for new ones, their limits.")
         .link("Diagnostics", diag, "What this game build supports, checked live.")
-        .action("Reload Data Files", "Re-read vehicles.txt, peds.txt, bookmarks.txt and locations.txt from the Kerosene folder.", [] {
+        .action("Reload Data Files", "Re-read vehicles.txt, peds.txt, bookmarks.txt and locations.txt from the GD MENU folder.", [] {
             models::load();
             bookmarks::load();
             locations::load();
             util::notify("Data files reloaded");
             addons::event(KEROSENE_EVENT_DATA_RELOADED);
         })
-        .action("Unload Kerosene", "Turns everything off and ignores the menu key until the game restarts (or ViceHook's Insert reload).", [] {
+        .action("Unload GD MENU", "Turns everything off and ignores the menu key until the game restarts (or ViceHook's Insert reload).", [] {
             freecam::ghost(false);
             freecam::setActive(false);
             noclip::off();
@@ -451,14 +451,14 @@ int buildMenu() {
             addons::shutdown();
             ui::close();
             g_unloaded = true;
-            util::notify("Kerosene unloaded");
+            util::notify("GD MENU unloaded");
         });
     ui::get(id)
         .link("Appearance", appearanceM, "Position, size, colours and themes, the banner, snow, key hints, the heading font.")
         .list("Language", &g_languageChoice, i18n::languages(), "Saved to settings.ini; reload the plugin for the new language to take effect.", [] {
             ui::settings.language = i18n::languageCode(g_languageChoice);
             save();
-            util::notify("Language saved: %s. Reload Kerosene to apply it.", ui::settings.language.c_str());
+            util::notify("Language saved: %s. Reload GD MENU to apply it.", ui::settings.language.c_str());
         })
         .link("Hotkeys", keysM, "The keys and pad combos for the menu, clean recording, Ghost Observer, Noclip, First Person, "
               "the teleports, Auto Drive, Vehicle Jump and ViceHook's Reload Plugins. Press one, then the new key or two pad "
@@ -496,7 +496,7 @@ int buildMenu() {
         .val([] { const int n = ui::unseenNewCount(); return n ? util::fmt("%d", n) : std::string(); })
         .toggle("Experimental Options", &s.experimental,
                 "EXP options are built on natives whose GTA VI arguments aren't confirmed in game yet. Off: they're locked.", persist)
-        .action("Turn Everything Off", "Switch off every Kerosene effect: player, world, visuals, NPC, freecam, noclip, Spooner Mode, the Sandbox's toys.", [] {
+        .action("Turn Everything Off", "Switch off every GD MENU effect: player, world, visuals, NPC, freecam, noclip, Spooner Mode, the Sandbox's toys.", [] {
             freecam::ghost(false);
             freecam::setActive(false);
             noclip::off();
@@ -509,14 +509,14 @@ int buildMenu() {
             npc::reset();
             vautodrive::reset();
             aimassist::off();
-            util::notify("All Kerosene effects off");
+            util::notify("All GD MENU effects off");
             addons::event(KEROSENE_EVENT_EFFECTS_OFF);
         })
-        .link("Reset Kerosene", resetkero::buildMenu(), "Every Kerosene setting back to its default, and Jason and Lucia back as "
-              "they were before Kerosene, together or on their own. Your old settings are backed up first; saved outfits, NPCs, "
+        .link("Reset GD MENU", resetkero::buildMenu(), "Every GD MENU setting back to its default, and Jason and Lucia back as "
+              "they were before GD MENU, together or on their own. Your old settings are backed up first; saved outfits, NPCs, "
               "vehicles and places stay.")
         .markNew("0.12.0")
-        .link("Advanced", advancedM, "Addon settings, diagnostics, reloading the data files, unloading Kerosene.")
+        .link("Advanced", advancedM, "Addon settings, diagnostics, reloading the data files, unloading GD MENU.")
         .link("About", about, "Version, credits and licences.");
 
     // Hotkeys: press a row, then the new key (Esc: no key; Backspace cancels). Two hotkeys can't share a key.
@@ -533,7 +533,7 @@ int buildMenu() {
                          "ViceHook's key that unloads every plugin and loads them again (Insert until you change it; kept "
                          "in ViceHook.ini beside ViceHook.dll). Press this, then the new key; Esc: no key at all (for "
                          "OptiScaler, whose overlay is on Insert too). On a pad: hold one button and press another. Right: "
-                         "back to Insert, no pad combo. Needs Kerosene 0.11.0's ViceHook.dll.",
+                         "back to Insert, no pad combo. Needs GD MENU 0.11.0's ViceHook.dll.",
                          [h] { rebindHotkey(h); })
                     .val([h] { return hotkeyValue(h); })
                     .right([h] { clearHotkey(h); }, "Back to Insert")
@@ -580,8 +580,8 @@ int buildMenu() {
     }
 
     ui::get(diag).rebuild = [](ui::Menu& m) {
-        m.info("Kerosene", "Plugin version.", [] { return std::string("v" KEROSENE_VERSION_STRING); })
-            .info("Game Build", "Kerosene was built and checked against " KEROSENE_GAME_BUILD_STR ".", [] {
+        m.info("GD MENU", "Plugin version.", [] { return std::string("v" KEROSENE_VERSION_STRING); })
+            .info("Game Build", "GD MENU was built and checked against " KEROSENE_GAME_BUILD_STR ".", [] {
                 uint32_t v = getGameVersion();
                 return v == KEROSENE_GAME_BUILD ? std::string(KEROSENE_GAME_BUILD_STR " (OK)") : util::fmt("%u (untested)", v);
             })
@@ -589,7 +589,7 @@ int buildMenu() {
                 uint32_t v = getHookVersion();
                 return util::fmt("%u.%u.%u", (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
             })
-            .info("One Copy Check", "Only one copy of Kerosene runs a game: any other copy in the mods folder waits (or, if it's older "
+            .info("One Copy Check", "Only one copy of GD MENU runs a game: any other copy in the mods folder waits (or, if it's older "
                   "than 0.9.1, is stopped and named in a notification), so nothing happens twice.", [] { return instance::status(); })
             .info("Vehicle Models", "Accepted by the game / checked / listed.", [] {
                 return util::fmt("%d / %d / %zu", models::accepted(models::VEHICLES), models::checked(models::VEHICLES), models::list(models::VEHICLES).size());
@@ -613,7 +613,7 @@ int buildMenu() {
     };
 
     ui::get(about)
-        .info("Kerosene", "A story-mode menu for GTA VI, built on the ViceHook SDK.", [] { return std::string("v" KEROSENE_VERSION_STRING); })
+        .info("GD MENU", "A story-mode menu for GTA VI, built on the ViceHook SDK.", [] { return std::string("v" KEROSENE_VERSION_STRING); })
         .info("Target", "", [] { return std::string(KEROSENE_GAME_BUILD_STR); })
         .info("ViceHook", "Script hook, overlay and spawn calls: github.com/0x000NULL/vicehook (MIT).")
         .info("GTA VI NativeDB", "Native names and signatures: ScriptHook VI's NativeDB (CC BY 4.0), github.com/modpapi/scripthook-vi.")
@@ -628,7 +628,7 @@ int buildMenu() {
         .info("No Ragdoll", "Holding against explosions, and the high-fall recovery: lemonteaau (github.com/lemonteaau), pull request #16.")
         .info("Take Off Everything", "The game's MetaPed removal routine behind it: arcalone (github.com/arcalone), issue #13.")
         .info("Addons", "The addon API, other plugins' pages under Addons: NaVAWU (github.com/NaVAWU), pull request #30.")
-        .info("Addon Spawning", "Vehicles, peds and props made through Kerosene for addons (addon API 1.2): Kyuhl (github.com/Kyuhl), "
+        .info("Addon Spawning", "Vehicles, peds and props made through GD MENU for addons (addon API 1.2): Kyuhl (github.com/Kyuhl), "
               "pull request #102.")
         .info("Vodka and NPCs", "The Vodka port, Play as Nearest NPC, Saved Character Looks, Select Nearest Ped, Unlimited Focus and the "
               "idea of Saved NPCs: woxa99 (github.com/woxa99), pull request #20.")
@@ -649,25 +649,25 @@ int buildMenu() {
               "#174; asked for by Randomx6hype (github.com/Randomx6hype), issue #126.")
         .info("Wardrobe Gear and Masks", "The NPC gear, novelty masks and costumes in Extra Pieces, and keeping the game's own masks in saved outfits: asked for and reported by TheAngryPenguin.")
         .info("Restore Failsafe", "Restore Character (Failsafe), and never keeping a look without a head or body: from the reports of drako3333 (issue #149) and j4n3dyn4m1t3 (discussion #140); resetting the characters asked for by tomycrosound (issue #101).")
-        .info("Reset Kerosene", "Every setting back to its default and both characters back as they were: asked for by tomycrosound (github.com/tomycrosound), issue #101.")
+        .info("Reset GD MENU", "Every setting back to its default and both characters back as they were: asked for by tomycrosound (github.com/tomycrosound), issue #101.")
         .info("BuckMe You Can Spend", "Add, Set and Lock BuckMe paid in through the game's own transaction: realKarasu (github.com/realKarasu), "
               "pull request #98, with the call details of Storm (github.com/AC-Storm-YT), pull request #125. Reported by fulltunn101 "
-              "(issue #53) and Dantasstic; Nihtmaere's Kerosene-VN notes on hand-written balances.")
+              "(issue #53) and Dantasstic; Nihtmaere's GD MENU-VN notes on hand-written balances.")
         .info("Swap Character", "Swap Character, and swapping back after Match Body: from the reports of players stuck as Lucia on the "
-              "Kerosene Discord.")
+              "GD MENU Discord.")
         .info("Ped Categories", "Peds sorted by DurtyFree's GTA VI data dumps (github.com/DurtyFree/gta-vi-data-dumps, the game's ped data) and the public name list.")
         .info("Paste", "Ctrl+V pastes into every text box (Spawn by Hash, the searches, names): Gamen0ut, pull request #121.")
         .info("Aim Assist", "Silent aim inside a circle round the crosshair, its target filters and line-of-sight check: selebate "
               "(github.com/selebate), pull request #29.")
         .info("Linux", "The Linux installer and updater and their search of Wine prefixes: herabel (github.com/herabel), pull "
-              "request #42. Building Kerosene on Linux: saucecode (github.com/saucecode), pull request #118. The keys and the "
+              "request #42. Building GD MENU on Linux: saucecode (github.com/saucecode), pull request #118. The keys and the "
               "leftover menu under Gamescope: To0wnn (github.com/To0wnn), issue #38. The menu on Wayland: CashKhonshu and "
               "ai-joe-git (issue #22), progsunc (issue #87).")
         .info("Wanted and Money Locks", "The Wanted Level page, 6 stars, Lock Wanted Level, Lock Cash and Lock BuckMe: Gamen0ut, "
               "pull request #58.")
         .info("Reveal Map", "The game's one fog map, found in the running game: Kyuhl (github.com/Kyuhl), pull request #48.")
         .info("Add Cash from $0", "Paying the character you control through the game's own transaction: the method from worldsmith by "
-              "worldsmithh and the worldsmith contributors (GPL-3.0-or-later), the 1.0.2.1 addresses found by woxa99. Kerosene's code is its own.")
+              "worldsmithh and the worldsmith contributors (GPL-3.0-or-later), the 1.0.2.1 addresses found by woxa99. GD MENU's code is its own.")
         .info("Body Shape", "Body sliders, size, face, fit and bounce: the Modmee Character Editor by Modmee (github.com/Modmee), built on the research of KLVS and Z-ROX; body control names from SixNG by holdmysocks.")
         .info("Hotkeys under larp", "The menu off larp's F5 and F8, and keys of their own for Nerr and MiniXS: Marek-Codex (github.com/Marek-Codex), pull request #49.")
         .info("Vehicle Mods", "Live custom paint from the game's own paint catalog, and nitrous: Marek-Codex, pull request #23, after VISE by letilav0 (MIT).")
@@ -698,14 +698,14 @@ int buildMenu() {
         .info("Police Siren", "A police siren on any car or motorbike, run with the horn, and the research behind it: Gamen0ut, "
               "pull request #70, found in game.")
         .info("Wardrobe Reports", "The 0.11.0 wardrobe and Model Changer fixes: BrianFinch-1 (#75, with the cause), Shametal (#25), "
-              "IAmZT90 (#76), xiaomingwa (#89), kleokaye-del (#40), 0x4D6174 and joe85 (#41), on github.com/ACDevkit/Kerosene.")
+              "IAmZT90 (#76), xiaomingwa (#89), kleokaye-del (#40), 0x4D6174 and joe85 (#41), on github.com/ACDevkit/GD MENU.")
         .info("Fighting and Looks", "Research behind Fight Like Your Character, Wear Their Look and Match Body: VISE by letilav0 (MIT), "
               "the Protagonist Swap Mod by Sweet-Victory, VIper's Ped Shared Assets and DurtyFree's GTA VI data dumps. No code taken.")
         .info("LarpCity Controller", "The report behind the controller fix, with the setting that showed it: TreehunterAPP "
               "(Discord).")
         .info("Performance Reports", "The 0.11.1 stutter and FPS fix: nathanielpj90-ctrl (#116, with the cause, and pull "
               "request #117), GoodSmarts (pull request #124), Syarx (#66), Eisbrecher17, olegend965 and BryanHf2 (#119), "
-              "Gage97022751 (#123), PizzaTimeLOL (#135), on github.com/ACDevkit/Kerosene.")
+              "Gage97022751 (#123), PizzaTimeLOL (#135), on github.com/ACDevkit/GD MENU.")
         .info("0.11.1 Fixes", "Heat during a chase: Gamen0ut, pull request #114 (issue #113). Density None that empties the "
               "streets: akarakalp, pull request #111, reported by ryleymcc (issue #52). Deleting a vehicle you sit in: "
               "akarakalp, pull request #112. The menu over a black screen: DeVerino-DVR, the cause and fix (issue #47, "
@@ -719,7 +719,7 @@ int buildMenu() {
         .info("Reload Plugins Key", "ViceHook's plugin reload on a key of your choice, or none (OptiScaler's overlay is on Insert "
               "too): asked for by a user in the Fluxer community.")
         .info("SDL 3", "In the larp zip, for larp builds without one: the official SDL3.dll (zlib licence), libsdl.org.")
-        .info("Offline Only", "Story mode only. Kerosene never touches online play.");
+        .info("Offline Only", "Story mode only. GD MENU never touches online play.");
     return id;
 }
 

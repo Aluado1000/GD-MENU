@@ -1368,7 +1368,7 @@ static void overlayWatch(double now, bool open) {
     const bool fills = wr.left <= mr.left && wr.top <= mr.top && wr.right >= mr.right && wr.bottom >= mr.bottom;
     HWND owner = f.hwnd ? GetWindow(f.hwnd, GW_OWNER) : nullptr;
     util::log("menu open but ViceHook's overlay isn't showing: game window %p (class %ls, %ldx%ld%s, style 0x%08lX), "
-              "overlay %s, drawn over window %p%s. Use the ViceHook.dll from the latest Kerosene download (its log has "
+              "overlay %s, drawn over window %p%s. Use the ViceHook.dll from the latest GD MENU download (its log has "
               "an \"overlay: ready\" line); with it, the overlay: lines above say why the menu is hidden.",
               (void*)fg, cls, wr.right - wr.left, wr.bottom - wr.top, fills ? ", fills the screen" : "",
               (unsigned long)GetWindowLongW(fg, GWL_STYLE), f.hwnd ? "exists" : "not created", (void*)owner,
@@ -1765,7 +1765,7 @@ int logoTex() {
         const float pw = be32(16), ph = be32(20);  // PNG IHDR
         if (pw > 0.f && ph > 0.f) g_logoAspect = pw / ph;
         else g_logo = -1;
-        util::log(g_logo >= 0 ? "banner.png loaded" : "Kerosene\\banner.png not found: drawing the wordmark");
+        util::log(g_logo >= 0 ? "banner.png loaded" : "GD MENU\\banner.png not found: drawing the wordmark");
     }
     return g_logo;
 }
@@ -1814,7 +1814,7 @@ bool ready() {
         }
     }
     if (glyphs >= 90) g_state = 1;
-    else util::log("Kerosene\\pricedown\\ letters missing: headings use the overlay font");
+    else util::log("GD MENU\\pricedown\\ letters missing: headings use the overlay font");
     return g_state > 0;
 }
 
@@ -2276,7 +2276,7 @@ const Sprites& sprites() {
     s.cap = load("snowcap");
     s.stripe = load("stripe");
     s.ok = missing == 0;
-    util::log(s.ok ? "xmas: the holiday banner's pictures loaded" : "xmas: %d picture(s) missing from Kerosene\\xmas: plain snow", missing);
+    util::log(s.ok ? "xmas: the holiday banner's pictures loaded" : "xmas: %d picture(s) missing from GD MENU\\xmas: plain snow", missing);
     return s;
 }
 bool fancy() { return sprites().ok; }
@@ -2444,8 +2444,8 @@ void drawMenu() {
         drawImage(logo, SnapX(x + (w - lw) * 0.5f), SnapY(y + (th::BannerH - lh) * 0.45f), lw, lh, g_alpha);
     } else {
         float cx = x + w * 0.5f, cy = y + th::BannerH * 0.46f;
-        text("KEROSENE", cx + PX(3), cy + PY(3), 0.044f, WithA(acc2, 0xB0), 1);
-        text("KEROSENE", cx, cy, 0.044f, acc, 1);
+        text("GD MENU", cx + PX(3), cy + PY(3), 0.044f, WithA(acc2, 0xB0), 1);
+        text("GD MENU", cx, cy, 0.044f, acc, 1);
     }
     if (g_look.version) {   // green when the update check says it's the latest (or newer), red when an update is out (updates.cpp)
         const uint32_t verCol = settings.versionState == 1 ? 0x5BE38AFF : settings.versionState == 2 ? 0xFF5468FF : WithA(th::TextDim, 0xC0);

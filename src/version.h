@@ -4,7 +4,7 @@
 #pragma once
 #endif
 
-#define KEROSENE_NAME           "Kerosene"
+#define KEROSENE_NAME           "GD MENU"
 #define KEROSENE_VERSION_MAJOR  0
 #define KEROSENE_VERSION_MINOR  12
 #define KEROSENE_VERSION_PATCH  1
