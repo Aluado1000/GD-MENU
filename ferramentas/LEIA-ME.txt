@@ -1,0 +1,13 @@
+GD MENU - ferramentas
+
+COMPILAR_E_INSTALAR.bat
+  Compila o GD MENU (build.bat na raiz do repositorio) e instala no VODKA.
+  O jogo precisa estar fechado. O resultado fica em resultado_instalacao.txt.
+  Ajuste as pastas VODKA e BKP no inicio do arquivo se as suas forem outras.
+
+gd_instalar.zip (nao fica no repositorio, coloque nesta pasta)
+  Pacote com o que vai para a pasta do VODKA, alem do GDMenu.asi compilado:
+    xinput1_4.dll            (do release oficial Kerosene 0.12.1)
+    mods\ViceHook.dll        (do release oficial Kerosene 0.12.1)
+    mods\GD MENU\...         (o conteudo da pasta data\ deste repositorio)
+  Uma copia pronta esta em Downloads\GTA VI\GD-Menu-codigo\gd_instalar.zip.
