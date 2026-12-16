@@ -188,8 +188,7 @@ void uiMain() {
     if (ver != KEROSENE_GAME_BUILD)
         util::toast("GD MENU v%s: untested game build %u (made for " KEROSENE_GAME_BUILD_STR ")", KEROSENE_VERSION_STRING, ver);
     else
-        util::toast("GD MENU v%s ready: %s opens the menu (pad: %s)", KEROSENE_VERSION_STRING, key.c_str(),
-                    ui::padComboName(ui::padCombo(ui::Hotkey::Menu)).c_str());
+        util::toast("GD MENU pronto: %s abre o menu, %s pausa tudo (base GD MENU v%s)", key.c_str(), ui::keyName(ui::hotkey(ui::Hotkey::Pause)).c_str(), KEROSENE_VERSION_STRING);
     wine::startup();  // Linux (0.12.1): Wine, Proton and Gamescope; nothing on Windows
 
     bool recovered = false;
@@ -214,6 +213,17 @@ void uiMain() {
             }
             PERF("pads::tick", pads::tick());       // the pad reader's log lines; the game's GameInput filter (pads.cpp)
             PERF("ui::tick", ui::tick(now, dt));  // input first: features below read this frame's keys
+            // GD MENU (F12): every effect asleep until the next press. While paused nothing below runs: no feature, no
+            // hotkey, no Key Binding, as if the menu weren't installed; the menu key only says how to wake it.
+            if (ui::hotkeyPressed(ui::Hotkey::Pause)) remember::togglePause();
+            if (remember::paused()) {
+                if (ui::keyPressed(ui::hotkey(ui::Hotkey::Menu)))
+                    util::toast("GD MENU esta pausado - aperte %s para voltar", ui::keyName(ui::hotkey(ui::Hotkey::Pause)).c_str());
+                wine::frame(now, ui::takeDrew());
+                perf::frameEnd(now);
+                WAIT(0);
+                continue;
+            }
             if (ui::hotkeyPressed(ui::Hotkey::CleanMode)) {
                 ui::settings.cleanMode = !ui::settings.cleanMode;
                 if (!ui::settings.cleanMode) util::notify("Clean recording mode off");

@@ -616,6 +616,9 @@ void pageBuilt(int id);   // a dynamic page built its rows (ui.cpp): the first b
 void forget();            // Settings > Forget Remembered Options
 int count();              // remembered options in settings.ini
 void tick(double now);
+// GD MENU (F12): every effect put to sleep, its rows kept, and woken again on the next press. UI fiber.
+void togglePause();
+bool paused();
 }  // namespace remember
 // Sandbox (sandbox.cpp, 0.12.0, by Gamen0ut, pull request #174; asked for in issue #126): Shockwave, Force Field, Gravity
 // Inverter, Vehicle Gun, Car / Ped Rain, Meteor Shower, Ejector Seat, Tornado, Black Hole, Telekinesis, Fire Trail, Freeze /

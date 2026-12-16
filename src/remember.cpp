@@ -250,6 +250,111 @@ void restore() {
 }
 }  // namespace
 
+// ---- GD MENU: Pause (F12) ---------------------------------------------------------------------------------------
+// One key puts every effect to sleep and wakes it again. Pausing notes every row that is doing something (a remembered
+// row away from its default, or a not-remembered switch that is on: Noclip, Freecam, Freeze Player...), sets each back
+// to off / its default and runs its own change code (so the game is set back exactly as when you switch it off in the
+// menu), then switches off the camera modes and the Sandbox as Turn Everything Off does. While paused the main loop
+// runs none of the features (main.cpp), the menu won't open and Remember Options writes nothing, so what is saved is
+// still what you had on. Unpausing puts every noted row back to its value and runs its change code again, as
+// Remember Options does at the start of a session. Pages that keep their own values (Settings, Addons, Body Shape) and
+// quiet rows (colours, the weather pick) are left as they are.
+namespace {
+struct PausedRow { int page; std::string key; std::string value; };
+std::vector<PausedRow> g_pausedRows;
+bool g_paused = false;
+
+// Every adjustable row of a page with a stable key (its settings key, or its label), including not-remembered rows.
+template <class F> void forAllRows(int id, F&& fn) {
+    ui::Menu& m = ui::get(id);
+    if (!m.remember) return;
+    std::map<std::string, int> seen;
+    for (size_t k = 0; k < m.items.size(); ++k) {
+        ui::Item& it = m.items[k];
+        if (!it.adjustable() || it.badge == ui::Badge::NA || it.quiet) continue;
+        if (it.type == ui::Type::Toggle ? it.b == nullptr : it.type == ui::Type::Float ? it.f == nullptr : it.i == nullptr) continue;
+        const std::string base = clean(it.key.empty() ? it.label : it.key);
+        const int n = ++seen[base];
+        fn(it, n == 1 ? base : base + "#" + std::to_string(n));
+    }
+}
+
+ui::Item* findAnyRow(int id, const std::string& key) {
+    ui::Item* found = nullptr;
+    forAllRows(id, [&](ui::Item& it, const std::string& k) { if (!found && k == key) found = &it; });
+    return found;
+}
+
+// The value a row has when it's doing nothing: its recorded default; a not-remembered switch: off. "" when unknown
+// (a not-remembered number or list shows the game's own state: the clock, a score), which pausing leaves alone.
+std::string restingValue(int id, ui::Item& it) {
+    std::string def;
+    forRows(id, [&](ui::Item& r, const std::string& k) {
+        if (&r != &it) return;
+        auto d = g_defaults.find(k);
+        if (d != g_defaults.end()) def = d->second;
+    });
+    if (!def.empty()) return def;
+    if (it.type == ui::Type::Toggle) return "0";
+    return std::string();
+}
+
+int setRow(int id, const std::string& key, const std::string& value) {
+    ui::Item* it = findAnyRow(id, key);
+    if (!it) return 0;
+    int vi = 0; float vf = 0; bool vb = false;
+    if (!parse(*it, value, &vi, &vf, &vb)) return 0;
+    if (it->type == ui::Type::Toggle) *it->b = vb;
+    else if (it->type == ui::Type::Float) *it->f = vf;
+    else *it->i = vi;
+    if (it->fn) { auto action = it->fn; action(); }  // a copy, as in ui::adjust: the change code may rebuild the page
+    return 1;
+}
+}  // namespace
+
+bool paused() { return g_paused; }
+
+void togglePause() {
+    noteNewPages();
+    if (!g_paused) {
+        g_pausedRows.clear();
+        for (int id = 0; id < ui::menuCount(); ++id)
+            forAllRows(id, [&](ui::Item& it, const std::string& k) {
+                const std::string rest = restingValue(id, it);
+                if (rest.empty()) return;
+                const std::string now = valueOf(it);
+                if (now != rest) g_pausedRows.push_back({id, k, now});
+            });
+        if (ui::isOpen()) ui::close();
+        int off = 0;
+        for (const PausedRow& r : g_pausedRows) {
+            ui::Item* it = findAnyRow(r.page, r.key);
+            if (!it) continue;
+            off += setRow(r.page, r.key, restingValue(r.page, *it));
+        }
+        // What only Turn Everything Off reaches (camera modes, the Sandbox's toys, Auto Drive, Aim Assist).
+        freecam::ghost(false);
+        freecam::setActive(false);
+        noclip::off();
+        spooner::off();
+        firstperson::off();
+        sandbox::reset();
+        vautodrive::reset();
+        aimassist::off();
+        addons::event(KEROSENE_EVENT_EFFECTS_OFF);
+        g_paused = true;
+        util::log("GD MENU: paused, %d option(s) put to sleep", off);
+        util::toast("GD MENU PAUSADO (%d opcoes em espera) - F12 para voltar", off);
+    } else {
+        g_paused = false;
+        int back = 0;
+        for (const PausedRow& r : g_pausedRows) back += setRow(r.page, r.key, r.value);
+        g_pausedRows.clear();
+        util::log("GD MENU: resumed, %d option(s) back on", back);
+        util::toast("GD MENU ATIVO (%d opcoes de volta)", back);
+    }
+}
+
 bool& enabled() { return g_enabled; }
 int count() { return int(g_values.size()); }
 
@@ -302,6 +407,7 @@ void forget() {
 }
 
 void tick(double now) {
+    if (g_paused) return;  // GD MENU pause: the rows are at their defaults for now; what's saved stays what you had on
     if (!g_loaded || !g_snapped || !g_enabled) return;
     if (!g_restored) {
         // Wait until the player has been in control for a few seconds: many options need the player ped (or a vehicle).
